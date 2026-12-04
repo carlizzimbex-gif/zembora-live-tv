@@ -148,7 +148,7 @@ drop policy if exists "users add own likes" on public.likes;
 create policy "users add own likes" on public.likes for insert to authenticated with check (
   user_id = auth.uid() and (
     (media_id is not null and exists (select 1 from public.media m where m.id = media_id and m.status = 'published'))
-    or (live_stream_id is not null and exists (select 1 from public.live_streams l where l.id = live_stream_id and l.status in ('live', 'ended'))
+    or (live_stream_id is not null and exists (select 1 from public.live_streams l where l.id = live_stream_id and l.status in ('live', 'ended')))
   )
 );
 create policy "users remove own likes" on public.likes for delete to authenticated using (user_id = auth.uid());
