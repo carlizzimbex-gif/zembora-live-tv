@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Radio, Play, CalendarDays, Film, ShieldCheck, Search, Bell, MonitorPlay, HardDrive, FolderOpen, RefreshCw, Database, AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
 import AuthPanel from "./components/AuthPanel";
+import ContentFeed from "./components/ContentFeed";
 
 type Volume = { root: string; label: string; driveType: string; totalBytes: number; freeBytes: number; isOnline: boolean };
 type MediaFile = { name: string; path: string; size: number; modifiedAt: string };
@@ -74,7 +75,7 @@ export default function Home() {
     </aside>
     <section className="content">
       <header className="topbar"><div className="mobile-brand">ZEMBORA LIVE TV</div><div className="search"><Search size={17}/><input aria-label="Pesquisar" placeholder="Search programs, films..." value={query} onChange={e => setQuery(e.target.value)}/></div><button className="icon-btn" aria-label="Notifications"><Bell/></button><AuthPanel onAuth={handleAuth} /></header>
-      {tab === "Media Library" && signedIn && viewerRole === "admin" ? <section className="studio">
+      {tab === "Promote" ? <section className="studio"><div className="eyebrow">CREATOR & BUSINESS PROMOTION</div><h1>Promote your <em>work.</em></h1><ContentFeed signedIn={signedIn} mode="promotion" /></section> : tab === "Media Library" && signedIn && viewerRole === "admin" ? <section className="studio">
         <div className="eyebrow">ADMINISTRATOR · LOCAL WINDOWS APP</div><h1>Media <em>Library</em></h1><p className="studio-intro">Organiza os teus filmes, séries, programas e gravações nos discos do computador. Os ficheiros originais permanecem no teu disco.</p>
         {!isDesktop && <div className="notice"><AlertTriangle size={18}/> Liga esta página através da aplicação Windows Zembora para aceder aos discos locais.</div>}
         <div className="studio-toolbar"><button className="primary" disabled={!isDesktop || busy} onClick={chooseFolder}><FolderOpen size={16}/> Escolher pasta da biblioteca</button><button className="secondary" disabled={!isDesktop || busy || !folder} onClick={createFolders}><Database size={16}/> Criar pastas Zembora</button><button className="secondary" disabled={!isDesktop || busy} onClick={refreshVolumes}><RefreshCw size={16}/> Atualizar discos</button><button className="secondary" disabled={!isDesktop || busy || !folder} onClick={scanFolder}><Search size={16}/> Analisar vídeos</button></div>
@@ -95,11 +96,11 @@ export default function Home() {
           <div className="hero-copy"><div className="eyebrow"><span className="live-pill">● ON AIR</span> THE ZEMBORA CHANNEL</div><h1>Stories worth<br/><em>watching.</em></h1><p>Live broadcasts, original programs and entertainment — all in one place.</p><div className="hero-actions"><button className="primary"><Play size={17} fill="currentColor"/> Watch live</button><button className="secondary" onClick={() => setTab("Programs")}><CalendarDays size={17}/> View schedule</button></div></div>
           <div className="hero-screen"><div className="screen-glow"/><div className="screen-content"><Radio size={54}/><span>ZEMBORA</span><small>LIVE BROADCAST</small></div><div className="screen-tag"><span className="live-dot"/> CHANNEL 01 · LIVE</div></div>
         </div>
-        <section className="section"><div className="section-head"><div><div className="eyebrow">DON'T MISS OUT</div><h2>On the schedule</h2></div><button className="text-link" onClick={() => setTab("Programs")}>Full schedule <span>→</span></button></div><div className="program-grid">{programs.map(p => <article className="program" key={p.title}><div className={"program-art "+p.image}><span>{p.type}</span><Play size={22}/></div><div className="program-meta"><b>{p.title}</b><small><CalendarDays size={13}/> Today · {p.time}</small></div></article>)}</div></section>
-        <section className="section lower"><div className="section-head"><div><div className="eyebrow">WATCH ANYTIME</div><h2>Featured on Zembora</h2></div></div><div className="empty-library"><Film size={27}/><div><b>Your entertainment library</b><p>Published films and programs will appear here.</p></div></div></section>
+        <section className="section"><div className="section-head"><div><div className="eyebrow">DON'T MISS OUT</div><h2>On the schedule</h2></div><button className="text-link" onClick={() => setTab("Programs")}>Full schedule <span>→</span></button></div><ContentFeed signedIn={signedIn} mode="schedule" /></section>
+        <section className="section lower"><div className="section-head"><div><div className="eyebrow">WATCH ANYTIME</div><h2>Featured on Zembora</h2></div></div><ContentFeed signedIn={signedIn} mode="library" /></section>
       </>}
       <footer><span>© {new Date().getFullYear()} Zembora Live TV</span><span>Broadcast responsibly · All rights reserved</span></footer>
     </section>
-    <aside className="admin-rail"><div className="admin-card"><div className="admin-icon"><ShieldCheck/></div><b>Broadcast Studio</b><p>Administrator access only. Sign in with your approved admin account to manage the channel.</p><button className="studio-btn" onClick={() => { if (signedIn && viewerRole === "admin") setTab("Media Library"); }}>Administrator access required <span>→</span></button></div><div className="promo-card"><b>Promote your work</b><p>Want to feature your music, video or business?</p><button className="text-link">Contact our team →</button></div><div className="rail-note"><Clock3 size={14}/> Watch. Enjoy. Share your thoughts.</div></aside>
+    <aside className="admin-rail"><div className="admin-card"><div className="admin-icon"><ShieldCheck/></div><b>Broadcast Studio</b><p>Administrator access only. Sign in with your approved admin account to manage the channel.</p><button className="studio-btn" onClick={() => { if (signedIn && viewerRole === "admin") setTab("Media Library"); }}>Administrator access required <span>→</span></button></div><div className="promo-card"><b>Promote your work</b><p>Want to feature your music, video or business?</p><button className="text-link" onClick={() => setTab("Promote")}>Contact our team →</button></div><div className="rail-note"><Clock3 size={14}/> Watch. Enjoy. Share your thoughts.</div></aside>
   </main>;
 }
