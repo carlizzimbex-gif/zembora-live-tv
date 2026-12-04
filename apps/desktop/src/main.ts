@@ -34,7 +34,19 @@ async function listVolumes(): Promise<VolumeInfo[]> {
   return volumes;
 }
 
-async function readCatalog(): Promise<CatalogItem[]> {\n  try { return JSON.parse(await readFile(path.join(app.getPath("userData"), "media-catalog.json"), "utf8")) as CatalogItem[]; }\n  catch { return []; }\n}\n\nasync function saveCatalog(items: CatalogItem[]) {\n  const target = path.join(app.getPath("userData"), "media-catalog.json");\n  const temporary = target + ".tmp";\n  await writeFile(temporary, JSON.stringify(items, null, 2), "utf8");\n  await rename(temporary, target);\n}\n\nasync function scanFolder(root: string) {
+async function readCatalog(): Promise<CatalogItem[]> {
+  try { return JSON.parse(await readFile(path.join(app.getPath("userData"), "media-catalog.json"), "utf8")) as CatalogItem[]; }
+  catch { return []; }
+}
+
+async function saveCatalog(items: CatalogItem[]) {
+  const target = path.join(app.getPath("userData"), "media-catalog.json");
+  const temporary = target + ".tmp";
+  await writeFile(temporary, JSON.stringify(items, null, 2), "utf8");
+  await rename(temporary, target);
+}
+
+async function scanFolder(root: string) {
   const results: Array<{ name: string; path: string; size: number; modifiedAt: string }> = [];
   const queue = [root];
   while (queue.length && results.length < 10000) {
@@ -56,6 +68,7 @@ async function readCatalog(): Promise<CatalogItem[]> {\n  try { return JSON.pars
   return results;
 }
 
+ipcMain.handle("catalog:get", () => readCatalog());
 ipcMain.handle("storage:list-volumes", () => listVolumes());
 ipcMain.handle("media:create-library-folders", async () => {
   if (!selectedLibraryRoot) throw new Error("Choose a library destination folder first");
@@ -72,7 +85,18 @@ ipcMain.handle("media:choose-folder", async () => {
 });
 ipcMain.handle("media:scan-selected-folder", async () => {
   if (!selectedLibraryRoot) throw new Error("Choose a library folder first");
-  const found = await scanFolder(selectedLibraryRoot);\n  const catalog = await readCatalog();\n  const byPath = new Map(catalog.map(item => [item.path, item]));\n  for (const file of found) {\n    const id = createHash("sha256").update(file.path.toLowerCase() + "|" + file.size + "|" + file.modifiedAt).digest("hex").slice(0, 32);\n    const ext = path.extname(file.name).toLowerCase();\n    const mediaType = /\\.(mkv|mp4|mov|avi|webm|m4v|mpg|mpeg|ts|m2ts)$/.test(ext) ? "video" : "other";\n    byPath.set(file.path, { id, ...file, mediaType });\n  }\n  const next = Array.from(byPath.values());\n  await saveCatalog(next);\n  return next;
+  const found = await scanFolder(selectedLibraryRoot);
+  const catalog = await readCatalog();
+  const byPath = new Map(catalog.map(item => [item.path, item]));
+  for (const file of found) {
+    const id = createHash("sha256").update(file.path.toLowerCase() + "|" + file.size + "|" + file.modifiedAt).digest("hex").slice(0, 32);
+    const ext = path.extname(file.name).toLowerCase();
+    const mediaType = /\\.(mkv|mp4|mov|avi|webm|m4v|mpg|mpeg|ts|m2ts)$/.test(ext) ? "video" : "other";
+    byPath.set(file.path, { id, ...file, mediaType });
+  }
+  const next = Array.from(byPath.values());
+  await saveCatalog(next);
+  return next;
 });
 
 function createWindow() {
