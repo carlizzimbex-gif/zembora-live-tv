@@ -22,6 +22,13 @@ The workstation snapshot supplied on 4 December 2026 showed C: 188 GB total / 15
 
 Local disks are the original archive. To make a video available to viewers anywhere, the admin explicitly publishes it to a streaming provider/CDN (Mux adapter planned). The browser/mobile apps must use authenticated APIs and provider playback URLs, never arbitrary paths on the administrator's PC.
 
+## Supabase setup
+1. Create a dedicated Supabase project for Zembora Live TV.
+2. Run `supabase/schema.sql` in the SQL editor.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the web deployment environment. The anon key is public by design; never expose the service-role key in the browser.
+4. Create the owner account using the sign-in panel. Then run the trusted admin promotion SQL in `supabase/schema.sql`, replacing `YOUR_ADMIN_EMAIL` with the owner email.
+5. Viewer signups are always assigned the viewer role. Only a trusted database administrator can promote an account.
+
 ## Development
 Requires Node.js 20+ and npm. Run `npm install`, then `npm run dev:web`. Desktop packaging is built separately with `npm run build:desktop`. Mobile uses Expo.
 
