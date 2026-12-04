@@ -22,7 +22,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
-  const isDesktop = typeof window !== "undefined" && !!window.zemboraMedia;
+  const [desktopAvailable, setDesktopAvailable] = useState(false);
+  const isDesktop = desktopAvailable;
 
   const refreshVolumes = useCallback(async () => {
     if (!window.zemboraMedia) { setMessage("A gestão dos discos está disponível na aplicação Windows de administração."); return; }
@@ -32,7 +33,7 @@ export default function Home() {
     finally { setBusy(false); }
   }, []);
 
-  useEffect(() => { if (window.zemboraMedia) void refreshVolumes(); }, [refreshVolumes]);
+  useEffect(() => { const available = !!window.zemboraMedia; setDesktopAvailable(available); if (available) void refreshVolumes(); }, [refreshVolumes]);
 
   const chooseFolder = async () => {
     if (!window.zemboraMedia) return;
