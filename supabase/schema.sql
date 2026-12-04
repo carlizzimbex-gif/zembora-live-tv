@@ -8,6 +8,22 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, display_name, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', new.email), 'viewer')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created_zembora on auth.users;
+create trigger on_auth_user_created_zembora
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
 create table if not exists public.media (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -97,7 +113,11 @@ alter table public.likes enable row level security;
 alter table public.promotion_requests enable row level security;
 
 create policy "profiles readable by signed in users" on public.profiles for select to authenticated using (true);
-create policy "users update own display name" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid() and role = (select p.role from public.profiles p where p.id = auth.uid()));
+-- Grant profile editing only on display_name, never on role.
+revoke update on public.profiles from authenticated;
+grant update (display_name) on public.profiles to authenticated;
+create policy "users update own display name" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
 create policy "published media visible" on public.media for select to authenticated using (status = 'published' or public.is_admin());
 create policy "admins manage media" on public.media for all to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "live streams visible" on public.live_streams for select to authenticated using (status in ('live','ended') or public.is_admin());
@@ -114,5 +134,5 @@ create policy "users create promotion requests" on public.promotion_requests for
 create policy "users read own promotion requests" on public.promotion_requests for select to authenticated using (user_id = auth.uid() or public.is_admin());
 create policy "admins manage promotion requests" on public.promotion_requests for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- IMPORTANT: assign the first administrator manually from a trusted SQL/admin workflow.
--- Do not expose profile.role updates or a public admin-registration endpoint.
+-- IMPORTANT: promote the first administrator through a trusted SQL/admin workflow.
+-- Never expose a public endpoint that lets a user set their own role.
