@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
-import { readdir, stat, statfs } from "node:fs/promises";
+import { mkdir, readdir, stat, statfs } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
@@ -55,6 +55,13 @@ async function scanFolder(root: string) {
 }
 
 ipcMain.handle("storage:list-volumes", () => listVolumes());
+ipcMain.handle("media:create-library-folders", async () => {
+  if (!selectedLibraryRoot) throw new Error("Choose a library destination folder first");
+  const names = ["Library/Films", "Library/TV/Series", "Library/MusicVideos", "Library/Programs", "Recordings/Live", "Exports", "Backups"];
+  const created: string[] = [];
+  for (const name of names) { const target = path.join(selectedLibraryRoot, "ZemboraMedia", name); await mkdir(target, { recursive: true }); created.push(target); }
+  return created;
+});
 ipcMain.handle("media:choose-folder", async () => {
   const result = await dialog.showOpenDialog(mainWindow!, { properties: ["openDirectory"] });
   if (result.canceled || !result.filePaths[0]) return null;
