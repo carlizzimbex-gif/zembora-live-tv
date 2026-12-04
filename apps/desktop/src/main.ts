@@ -105,7 +105,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   const url = app.isPackaged
-    ? (process.env.ZEMBORA_WEB_URL || "https://zembora-live-tv.vercel.app")
+    ? (process.env.ZEMBORA_WEB_URL || "https://zembora-live-tv-levy-0ed7.vercel.app")
     : "http://localhost:3000";
   void mainWindow.loadURL(url);
 }
