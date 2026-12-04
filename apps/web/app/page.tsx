@@ -5,7 +5,7 @@ import { Radio, Play, CalendarDays, Film, ShieldCheck, Search, Bell, MonitorPlay
 
 type Volume = { root: string; label: string; driveType: string; totalBytes: number; freeBytes: number; isOnline: boolean };
 type MediaFile = { name: string; path: string; size: number; modifiedAt: string };
-declare global { interface Window { zemboraMedia?: { listVolumes: () => Promise<Volume[]>; chooseFolder: () => Promise<string | null>; scanSelectedFolder: () => Promise<MediaFile[]>; createLibraryFolders: () => Promise<string[]> } } }
+declare global { interface Window { zemboraMedia?: { listVolumes: () => Promise<Volume[]>; chooseFolder: () => Promise<string | null>; scanSelectedFolder: () => Promise<MediaFile[]>; getCatalog: () => Promise<MediaFile[]>; createLibraryFolders: () => Promise<string[]> } } }
 
 const programs = [
   { time: "18:00", title: "Zembora News", type: "LIVE NEWS", image: "news" },
@@ -33,7 +33,7 @@ export default function Home() {
     finally { setBusy(false); }
   }, []);
 
-  useEffect(() => { const available = !!window.zemboraMedia; setDesktopAvailable(available); if (available) void refreshVolumes(); }, [refreshVolumes]);
+  useEffect(() => { const available = !!window.zemboraMedia; setDesktopAvailable(available); if (available) { void refreshVolumes(); void window.zemboraMedia!.getCatalog().then(setFiles).catch(() => undefined); } }, [refreshVolumes]);
 
   const chooseFolder = async () => {
     if (!window.zemboraMedia) return;
