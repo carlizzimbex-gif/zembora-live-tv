@@ -23,8 +23,11 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
-  const [desktopAvailable, setDesktopAvailable] = useState(false);\n  const [viewerRole, setViewerRole] = useState("viewer");\n  const [signedIn, setSignedIn] = useState(false);
+  const [desktopAvailable, setDesktopAvailable] = useState(false);
+  const [viewerRole, setViewerRole] = useState("viewer");
+  const [signedIn, setSignedIn] = useState(false);
   const isDesktop = desktopAvailable;
+  const handleAuth = useCallback((user: { id: string } | null, role: string) => { setSignedIn(!!user); setViewerRole(role); if (!user) setTab("Home"); }, []);
 
   const refreshVolumes = useCallback(async () => {
     if (!window.zemboraMedia) { setMessage("A gestão dos discos está disponível na aplicação Windows de administração."); return; }
@@ -70,7 +73,7 @@ export default function Home() {
       <div className="sidebar-bottom"><div className="live-dot"/> Broadcast channel online</div>
     </aside>
     <section className="content">
-      <header className="topbar"><div className="mobile-brand">ZEMBORA LIVE TV</div><div className="search"><Search size={17}/><input aria-label="Pesquisar" placeholder="Search programs, films..." value={query} onChange={e => setQuery(e.target.value)}/></div><button className="icon-btn" aria-label="Notifications"><Bell/></button><AuthPanel onAuth={(user, role) => { setSignedIn(!!user); setViewerRole(role); if (!user) setTab("Home"); }} /></header>
+      <header className="topbar"><div className="mobile-brand">ZEMBORA LIVE TV</div><div className="search"><Search size={17}/><input aria-label="Pesquisar" placeholder="Search programs, films..." value={query} onChange={e => setQuery(e.target.value)}/></div><button className="icon-btn" aria-label="Notifications"><Bell/></button><AuthPanel onAuth={handleAuth} /></header>
       {tab === "Media Library" && signedIn && viewerRole === "admin" ? <section className="studio">
         <div className="eyebrow">ADMINISTRATOR · LOCAL WINDOWS APP</div><h1>Media <em>Library</em></h1><p className="studio-intro">Organiza os teus filmes, séries, programas e gravações nos discos do computador. Os ficheiros originais permanecem no teu disco.</p>
         {!isDesktop && <div className="notice"><AlertTriangle size={18}/> Liga esta página através da aplicação Windows Zembora para aceder aos discos locais.</div>}
