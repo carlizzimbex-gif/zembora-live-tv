@@ -1,8 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
-import { mkdir, readdir, stat, statfs } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, stat, statfs, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 const execFileAsync = promisify(execFile);
 let mainWindow: BrowserWindow | null = null;
@@ -10,6 +11,7 @@ let selectedLibraryRoot: string | null = null;
 const mediaExtensions = new Set([".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v", ".mpg", ".mpeg", ".ts", ".m2ts"]);
 
 type VolumeInfo = { root: string; label: string; driveType: "fixed" | "removable" | "network" | "unknown"; totalBytes: number; freeBytes: number; isOnline: boolean };
+type CatalogItem = { id: string; name: string; path: string; size: number; modifiedAt: string; mediaType: string };
 
 async function listVolumes(): Promise<VolumeInfo[]> {
   if (process.platform === "win32") {
@@ -32,7 +34,7 @@ async function listVolumes(): Promise<VolumeInfo[]> {
   return volumes;
 }
 
-async function scanFolder(root: string) {
+async function readCatalog(): Promise<CatalogItem[]> {\n  try { return JSON.parse(await readFile(path.join(app.getPath("userData"), "media-catalog.json"), "utf8")) as CatalogItem[]; }\n  catch { return []; }\n}\n\nasync function saveCatalog(items: CatalogItem[]) {\n  const target = path.join(app.getPath("userData"), "media-catalog.json");\n  const temporary = target + ".tmp";\n  await writeFile(temporary, JSON.stringify(items, null, 2), "utf8");\n  await rename(temporary, target);\n}\n\nasync function scanFolder(root: string) {
   const results: Array<{ name: string; path: string; size: number; modifiedAt: string }> = [];
   const queue = [root];
   while (queue.length && results.length < 10000) {
@@ -70,7 +72,7 @@ ipcMain.handle("media:choose-folder", async () => {
 });
 ipcMain.handle("media:scan-selected-folder", async () => {
   if (!selectedLibraryRoot) throw new Error("Choose a library folder first");
-  return scanFolder(selectedLibraryRoot);
+  const found = await scanFolder(selectedLibraryRoot);\n  const catalog = await readCatalog();\n  const byPath = new Map(catalog.map(item => [item.path, item]));\n  for (const file of found) {\n    const id = createHash("sha256").update(file.path.toLowerCase() + "|" + file.size + "|" + file.modifiedAt).digest("hex").slice(0, 32);\n    const ext = path.extname(file.name).toLowerCase();\n    const mediaType = /\\.(mkv|mp4|mov|avi|webm|m4v|mpg|mpeg|ts|m2ts)$/.test(ext) ? "video" : "other";\n    byPath.set(file.path, { id, ...file, mediaType });\n  }\n  const next = Array.from(byPath.values());\n  await saveCatalog(next);\n  return next;
 });
 
 function createWindow() {
