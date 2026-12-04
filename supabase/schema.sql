@@ -9,15 +9,19 @@ create table if not exists public.profiles (
 );
 
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public
-as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
 begin
   insert into public.profiles (id, display_name, role)
   values (new.id, coalesce(new.raw_user_meta_data->>'display_name', new.email), 'viewer')
   on conflict (id) do nothing;
   return new;
 end;
-$$;
+$;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created_zembora on auth.users;
 create trigger on_auth_user_created_zembora
@@ -160,3 +164,15 @@ create policy "admins manage promotion requests" on public.promotion_requests fo
 -- After creating the owner's account, run this in the Supabase SQL editor:
 -- update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'YOUR_ADMIN_EMAIL');
 -- Never expose a public endpoint that lets a user set their own role.
+
+
+-- Explicit Data API privileges for new Supabase projects (RLS still controls rows).
+grant usage on schema public to authenticated;
+grant select on public.profiles to authenticated;
+grant update (display_name) on public.profiles to authenticated;
+grant select, insert, update, delete on public.media to authenticated;
+grant select, insert, update, delete on public.live_streams to authenticated;
+grant select, insert, update, delete on public.programs to authenticated;
+grant select, insert, delete on public.comments to authenticated;
+grant select, insert, delete on public.likes to authenticated;
+grant select, insert, update, delete on public.promotion_requests to authenticated;
