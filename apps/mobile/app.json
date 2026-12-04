@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Zembora Live TV",
+    "slug": "zembora-live-tv",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "tv.zembora.mobile" },
+    "android": { "package": "tv.zembora.mobile" }
+  }
+}
