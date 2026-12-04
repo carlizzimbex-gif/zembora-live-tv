@@ -18,10 +18,10 @@ async function listVolumes(): Promise<VolumeInfo[]> {
       const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { timeout: 10000, maxBuffer: 1024 * 1024 });
       const raw = JSON.parse(stdout.trim());
       const rows = Array.isArray(raw) ? raw : [raw];
-      return rows.map((d: any) => ({ root: String(d.DeviceID) + "\\\\", label: d.VolumeName || String(d.DeviceID), driveType: d.DriveType === 2 ? "removable" : d.DriveType === 3 ? "fixed" : d.DriveType === 4 ? "network" : "unknown", totalBytes: Number(d.Size || 0), freeBytes: Number(d.FreeSpace || 0), isOnline: true }));
+      return rows.map((d: any) => ({ root: String(d.DeviceID) + "\\", label: d.VolumeName || String(d.DeviceID), driveType: d.DriveType === 2 ? "removable" : d.DriveType === 3 ? "fixed" : d.DriveType === 4 ? "network" : "unknown", totalBytes: Number(d.Size || 0), freeBytes: Number(d.FreeSpace || 0), isOnline: true }));
     } catch { /* fall back to common drive roots */ }
   }
-  const roots = process.platform === "win32" ? ["C:\\\\", "D:\\\\"] : ["/"];
+  const roots = process.platform === "win32" ? ["C:\\", "D:\\"] : ["/"];
   const volumes: VolumeInfo[] = [];
   for (const root of roots) {
     try {
