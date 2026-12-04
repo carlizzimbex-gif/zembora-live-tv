@@ -1,12 +1,26 @@
 # Zembora Media Storage
 
-## Goals
-Keep the user's original media on their own internal and external disks, while making selected titles available to viewers on the public internet.
+## Confirmed workstation profile (4 December 2026)
+The administrator's screenshot shows:
+- Windows internal volume C: 188 GB total, 15.3 GB free.
+- Windows internal volume D: 49.6 GB total, 41.0 GB free.
+- A future removable external disk of 1 TB is planned; its drive letter is not known yet.
+
+These figures are a point-in-time snapshot and must be refreshed by the desktop app. Do not assume the external disk will always be E: or any other fixed letter.
+
+## Storage policy
+- C: is reserved for Windows, application installation and small application data. Do not use it as the default video archive because only 15.3 GB was free in the supplied screenshot.
+- D: is the current internal working/archive volume. Create the ZemboraMedia folder there only after checking available space; warn the administrator that it has 41 GB free in the supplied snapshot.
+- The planned 1 TB external disk is the preferred bulk archive for films, TV series, programs and recorded broadcasts once connected and detected.
+- Keep the application database, settings and temporary upload chunks in the user's application data folder or on D:, never on a removable disk as the only copy.
+- Before copying, recording or downloading, re-check free space and require confirmation when space is low.
 
 ## Desktop local archive
 The Electron desktop application uses a privileged main-process file service exposed through a narrow preload bridge. The renderer never receives unrestricted Node.js or filesystem access.
 
-The first implementation lets an administrator choose a folder on any mounted disk and scans common video formats. The next iteration persists a local SQLite catalog containing:
+The desktop bridge exposes volume discovery (including removable-drive type, capacity and free space), folder selection and media scanning. Windows volume discovery uses the operating system's logical-disk inventory; the app must refresh it when the storage screen opens and after a disk is connected or removed.
+
+The media scanner indexes common video formats without deleting or moving originals. Persist a local SQLite catalog containing:
 - stable media ID
 - original file path and filename
 - size, duration, checksum and modification time
@@ -26,7 +40,7 @@ ZemboraMedia/
   Exports/
   Backups/
 
-Allow separate destinations on internal and external drives. Keep app settings/catalog in the user's application data directory, not inside a removable drive.
+Allow separate destinations on D: and the external disk. Keep app settings/catalog in the user's application data directory, not inside a removable drive.
 
 ## Publishing workflow
 1. Select an item from the local archive.
@@ -41,7 +55,7 @@ The browser/mobile apps must never attempt to read arbitrary paths on the admini
 
 ## Reliability
 - Show disk online/offline and free space.
-- Warn before external disk removal during active copy/upload.
+- Warn before external disk removal during active copy/upload/recording.
 - Use temporary files and atomic rename for copies.
 - Never delete source media after a successful upload unless the admin explicitly requests it.
 - Back up the local catalog and configuration separately from the media archive.
