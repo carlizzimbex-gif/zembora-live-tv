@@ -9,22 +9,26 @@ A broadcast-style, admin-controlled streaming platform for web, Windows, Android
 - Promotion requests go to the administration; acceptance and commercial terms are admin-controlled.
 
 ## Monorepo
-- `apps/web`: Next.js viewer experience and admin studio.
+- `apps/web`: Next.js viewer experience and media-library dashboard.
 - `apps/desktop`: Electron Windows desktop app and local media library manager.
 - `apps/mobile`: Expo app for Android and iOS.
 - `supabase`: database schema and security policies.
 - `docs`: architecture and operations.
 
 ## Local-first media archive
-The Windows desktop app can index media on internal and removable/external disks. It stores file paths and metadata in its local catalog; it does not copy large media files into GitHub or the app database. Removable disks are detected as online/offline, and missing files are never silently deleted.
+The desktop app detects mounted Windows volumes, reports total/free capacity, lets the administrator choose a library root, creates a standard Zembora folder tree, and scans common video formats. The scanner does not modify or delete originals. The planned 1 TB external disk is detected when connected; its drive letter is not hard-coded.
 
-Local disks are the original archive. To make a video available to viewers anywhere, the admin explicitly publishes it to a streaming provider/CDN (Mux adapter planned). The app must show upload/processing status and retain the local original. A disconnected external disk cannot serve its local-only files until reconnected or published to the streaming service.
+The workstation snapshot supplied on 4 December 2026 showed C: 188 GB total / 15.3 GB free and D: 49.6 GB total / 41 GB free. Re-check capacity at runtime; do not rely on these historical values. Prefer the external 1 TB disk for bulk media once connected, and avoid filling C:.
+
+Local disks are the original archive. To make a video available to viewers anywhere, the admin explicitly publishes it to a streaming provider/CDN (Mux adapter planned). The browser/mobile apps must use authenticated APIs and provider playback URLs, never arbitrary paths on the administrator's PC.
 
 ## Development
 Requires Node.js 20+ and npm. Run `npm install`, then `npm run dev:web`. Desktop packaging is built separately with `npm run build:desktop`. Mobile uses Expo.
 
-## Security
-Never commit secrets. Configure Supabase and video-provider credentials through environment variables. Admin privileges must be enforced server-side and with database RLS, never trusted from client-supplied role fields.
+## Security and release readiness
+Never commit secrets. Configure Supabase and video-provider credentials through environment variables. Admin privileges must be enforced server-side and with database RLS, never trusted from client-supplied role fields. The media-library UI is an implementation step, not a completed production authentication boundary. Before public release, protect every studio operation with verified admin authentication and server-side authorization, then test the desktop preload/IPC boundary.
 
-## Status
-Initial architecture scaffold. Live ingest, provider credentials, production database, mobile builds, and Windows installer still require configuration and testing.
+## Current implementation status
+- Implemented: initial web channel shell, Windows Electron shell, local volume discovery, folder selection, safe media scanning, folder-tree creation, initial Supabase schema.
+- Still required: authenticated admin studio, persistent local media catalog, safe copy/move and backup jobs, upload provider integration, live ingest, playback, real schedule, comments/likes backend wiring, promotion contact workflow, mobile integration, Vercel authorization/deployment, Windows installer build and end-to-end testing.
+- No live stream or public video publishing is active until provider credentials and backend integration are configured.
