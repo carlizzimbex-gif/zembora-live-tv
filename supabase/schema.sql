@@ -135,4 +135,6 @@ create policy "users read own promotion requests" on public.promotion_requests f
 create policy "admins manage promotion requests" on public.promotion_requests for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- IMPORTANT: promote the first administrator through a trusted SQL/admin workflow.
+-- After creating the owner's account, run this in the Supabase SQL editor:
+-- update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'YOUR_ADMIN_EMAIL');
 -- Never expose a public endpoint that lets a user set their own role.
