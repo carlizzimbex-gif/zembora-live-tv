@@ -5,7 +5,7 @@ import { createClient, User } from "@supabase/supabase-js";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL || "";
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "";
-const supabase = url && key ? createClient(url, key, { auth: { storage: SecureStore, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }) : null;
+const secureStorage = { getItem: SecureStore.getItemAsync, setItem: SecureStore.setItemAsync, removeItem: SecureStore.deleteItemAsync };\nconst supabase = url && key ? createClient(url, key, { auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }) : null;
 type Program = { id: string; title: string; description: string | null; starts_at: string };
 
 export default function App() {
