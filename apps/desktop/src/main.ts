@@ -1,10 +1,36 @@
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, stat, statfs } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import path from "node:path";
 
+const execFileAsync = promisify(execFile);
 let mainWindow: BrowserWindow | null = null;
 let selectedLibraryRoot: string | null = null;
 const mediaExtensions = new Set([".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v", ".mpg", ".mpeg", ".ts", ".m2ts"]);
+
+type VolumeInfo = { root: string; label: string; driveType: "fixed" | "removable" | "network" | "unknown"; totalBytes: number; freeBytes: number; isOnline: boolean };
+
+async function listVolumes(): Promise<VolumeInfo[]> {
+  if (process.platform === "win32") {
+    try {
+      const script = "Get-CimInstance Win32_LogicalDisk | Select-Object DeviceID,VolumeName,DriveType,Size,FreeSpace | ConvertTo-Json -Compress";
+      const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { timeout: 10000, maxBuffer: 1024 * 1024 });
+      const raw = JSON.parse(stdout.trim());
+      const rows = Array.isArray(raw) ? raw : [raw];
+      return rows.map((d: any) => ({ root: String(d.DeviceID) + "\\\\", label: d.VolumeName || String(d.DeviceID), driveType: d.DriveType === 2 ? "removable" : d.DriveType === 3 ? "fixed" : d.DriveType === 4 ? "network" : "unknown", totalBytes: Number(d.Size || 0), freeBytes: Number(d.FreeSpace || 0), isOnline: true }));
+    } catch { /* fall back to common drive roots */ }
+  }
+  const roots = process.platform === "win32" ? ["C:\\\\", "D:\\\\"] : ["/"];
+  const volumes: VolumeInfo[] = [];
+  for (const root of roots) {
+    try {
+      const fs = await statfs(root);
+      volumes.push({ root, label: root, driveType: "unknown", totalBytes: Number(fs.blocks) * Number(fs.bsize), freeBytes: Number(fs.bavail) * Number(fs.bsize), isOnline: true });
+    } catch { /* volume is not mounted */ }
+  }
+  return volumes;
+}
 
 async function scanFolder(root: string) {
   const results: Array<{ name: string; path: string; size: number; modifiedAt: string }> = [];
@@ -28,6 +54,7 @@ async function scanFolder(root: string) {
   return results;
 }
 
+ipcMain.handle("storage:list-volumes", () => listVolumes());
 ipcMain.handle("media:choose-folder", async () => {
   const result = await dialog.showOpenDialog(mainWindow!, { properties: ["openDirectory"] });
   if (result.canceled || !result.filePaths[0]) return null;
