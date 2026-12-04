@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { SafeAreaView, StatusBar, Text, View, StyleSheet, TextInput, Pressable, ScrollView, ActivityIndicator } from "react-native";
+import { SafeAreaView, StatusBar, Text, View, StyleSheet, TextInput, Pressable, ScrollView } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { createClient, User } from "@supabase/supabase-js";
 
