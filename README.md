@@ -35,7 +35,11 @@ Requires Node.js 20+ and npm. Run `npm install`, then `npm run dev:web`. Desktop
 ## Security and release readiness
 Never commit secrets. Configure Supabase and video-provider credentials through environment variables. Admin privileges must be enforced server-side and with database RLS, never trusted from client-supplied role fields. The media-library UI is an implementation step, not a completed production authentication boundary. Before public release, protect every studio operation with verified admin authentication and server-side authorization, then test the desktop preload/IPC boundary.
 
+## Deployment
+The Vercel project is linked to this GitHub repository. Production alias: https://zembora-live-tv-levy-0ed7.vercel.app. The first deployment is being built; later pushes to `main` deploy automatically.
+
 ## Current implementation status
 - Implemented: initial web channel shell, Windows Electron shell, local volume discovery, folder selection, safe media scanning, folder-tree creation, initial Supabase schema.
-- Still required: authenticated admin studio, persistent local media catalog, safe copy/move and backup jobs, upload provider integration, live ingest, playback, real schedule, comments/likes backend wiring, promotion contact workflow, mobile integration, Vercel authorization/deployment, Windows installer build and end-to-end testing.
+- Implemented in code: viewer auth UI, published-content feed, comments/likes UI, promotion request form, mobile viewer auth and schedule shell. These require a dedicated configured Supabase project before they can work online.
+- Still required: dedicated Supabase project and credentials, admin catalog/schedule CRUD, safe copy/move and backup jobs, Mux upload/live integration, real playback, mobile content playback and end-to-end testing, Windows installer build.
 - No live stream or public video publishing is active until provider credentials and backend integration are configured.
