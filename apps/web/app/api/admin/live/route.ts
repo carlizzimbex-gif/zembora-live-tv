@@ -1,10 +1,9 @@
-import { auth } from "@clerk/nextjs/server";
+import { getAdminUserId } from "../../../../lib/auth";
 import { NextResponse } from "next/server";
 import { requireDatabase } from "../../../../lib/db";
 
 async function adminId() {
-  const { userId } = await auth();
-  return userId && process.env.ADMIN_CLERK_USER_ID === userId ? userId : null;
+  return getAdminUserId();
 }
 function muxAuth() {
   const tokenId = process.env.MUX_TOKEN_ID;
