@@ -1,8 +1,8 @@
-import { auth } from "@clerk/nextjs/server";
+import { getUserId } from "../../../lib/auth";
 import { NextResponse } from "next/server";
 import { requireDatabase } from "../../../lib/db";
 export async function GET() {
- const {userId}=await auth(); if(!userId) return NextResponse.json({error:"Sign in required"},{status:401});
+ const userId=await getUserId(); if(!userId) return NextResponse.json({error:"Sign in required"},{status:401});
  try { const sql=requireDatabase(); const rows=await sql`SELECT media_id,user_id FROM likes WHERE media_id IS NOT NULL`; const counts:Record<string,number>={}, liked:Record<string,boolean>={}; for(const row of rows){const id=String(row.media_id);counts[id]=(counts[id]||0)+1;if(row.user_id===userId)liked[id]=true;} return NextResponse.json({counts,liked}); }
  catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to load likes"},{status:503});}
 }
