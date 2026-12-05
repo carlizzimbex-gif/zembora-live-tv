@@ -36,7 +36,12 @@ export default function ContentFeed({ signedIn, mode }: { signedIn: boolean; mod
             setLiked(likes.liked || {});
           }
         }
-      } else if (mode === "live") {\n        const response = await fetch("/api/live", { cache: "no-store" });\n        const data = await response.json();\n        if (!response.ok) throw new Error(data.error || "Unable to load live channels");\n        setLiveStreams(data.items || []);\n      } else if (mode === "schedule") {
+      } else if (mode === "live") {
+        const response = await fetch("/api/live", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load live channels");
+        setLiveStreams(data.items || []);
+      } else if (mode === "schedule") {
         const response = await fetch("/api/programs", { cache: "no-store" });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Unable to load schedule");
