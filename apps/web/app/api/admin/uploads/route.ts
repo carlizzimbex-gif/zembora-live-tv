@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
 import { requireDatabase } from "../../../../lib/db";
@@ -50,8 +50,14 @@ export async function PATCH(request: Request) {
     if (!/^[0-9a-f-]{36}$/i.test(mediaId) || !["publish", "archive"].includes(action)) return NextResponse.json({ error: "Valid media_id and action are required" }, { status: 400 });
     const sql = requireDatabase();
     if (action === "publish") {
-      const rows = await sql`UPDATE media SET status='published',published_at=now(),storage_url=CASE WHEN storage_provider='r2' AND ${process.env.R2_PUBLIC_BASE_URL || ""} <> '' THEN ${(process.env.R2_PUBLIC_BASE_URL || "").replace(/\/$/,"")} || '/' || storage_key ELSE storage_url END WHERE id=${mediaId} AND created_by=${userId} AND status='draft' AND storage_key IS NOT NULL RETURNING id,title,status,storage_url`;
-      if (!rows.length) return NextResponse.json({ error: "Draft not found or upload is not ready. Confirm the file upload before publishing." }, { status: 404 });
+      const baseUrl = process.env.R2_PUBLIC_BASE_URL?.replace(/\/$/, "");
+      if (!baseUrl) return NextResponse.json({ error: "Set R2_PUBLIC_BASE_URL to a public Cloudflare R2 custom domain before publishing." }, { status: 503 });
+      const { bucket, client } = storage();
+      const draft = await sql`SELECT storage_key FROM media WHERE id=${mediaId} AND created_by=${userId} AND status='draft' AND storage_provider='r2' LIMIT 1`;
+      if (!draft.length) return NextResponse.json({ error: "Media draft not found." }, { status: 404 });
+      await client.send(new HeadObjectCommand({ Bucket: bucket, Key: String(draft[0].storage_key) }));
+      const rows = await sql`UPDATE media SET status='published',published_at=now(),storage_url=${baseUrl + "/" + String(draft[0].storage_key)} WHERE id=${mediaId} AND created_by=${userId} AND status='draft' RETURNING id,title,status,storage_url`;
+      if (!rows.length) return NextResponse.json({ error: "Draft not found." }, { status: 404 });
       return NextResponse.json({ item: rows[0] });
     }
     const rows = await sql`UPDATE media SET status='archived' WHERE id=${mediaId} AND created_by=${userId} RETURNING id,title,status`;
