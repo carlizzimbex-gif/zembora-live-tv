@@ -1,10 +1,9 @@
-import { auth } from "@clerk/nextjs/server";
+import { getAdminUserId } from "../../../../lib/auth";
 import { NextResponse } from "next/server";
 import { requireDatabase } from "../../../../lib/db";
 
 async function isAdmin() {
-  const { userId } = await auth();
-  return !!userId && process.env.ADMIN_CLERK_USER_ID === userId;
+  return !!(await getAdminUserId());
 }
 
 export async function GET() {
