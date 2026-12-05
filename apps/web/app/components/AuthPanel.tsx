@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
 
 export default function AuthPanel({ onAuth }: { onAuth: (user: { id: string } | null, role: string) => void }) {
-  const clerkConfigured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
+  const clerkConfigured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
   if (!clerkConfigured) {
     return <div className="auth-panel"><span className="muted">Account sign-in setup pending</span></div>;
