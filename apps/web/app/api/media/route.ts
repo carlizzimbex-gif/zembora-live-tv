@@ -2,7 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { requireDatabase } from "../../../lib/db";
 export async function GET() {
-  try { const sql = requireDatabase(); const items = await sql`SELECT id,title,description,thumbnail_url,playback_id,media_type,published_at FROM media WHERE status='published' ORDER BY published_at DESC NULLS LAST LIMIT 100`; return NextResponse.json({items}); }
+  try { const sql = requireDatabase(); const items = await sql`SELECT id,title,description,thumbnail_url,playback_id,storage_url,media_type,published_at FROM media WHERE status='published' ORDER BY published_at DESC NULLS LAST LIMIT 100`; return NextResponse.json({items}); }
   catch (e) { return NextResponse.json({error:e instanceof Error?e.message:"Database unavailable"},{status:503}); }
 }
 export async function POST(request: Request) {
