@@ -1,10 +1,11 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Radio, UploadCloud, PlayCircle, Copy, RefreshCw } from "lucide-react";
+import { Radio, UploadCloud, PlayCircle, Copy, RefreshCw, CalendarPlus } from "lucide-react";
 import PromotionInbox from "./PromotionInbox";
 
 type LiveItem = { id:string; title:string; status:string; playback_id:string|null; mux_live_stream_id:string };
+type MediaChoice = { id:string; title:string };
 export default function AdminStudio() {
   const [title,setTitle]=useState("");
   const [description,setDescription]=useState("");
@@ -15,9 +16,13 @@ export default function AdminStudio() {
   const [mediaType,setMediaType]=useState("movie");
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
+  const [mediaChoices,setMediaChoices]=useState<MediaChoice[]>([]);
+  const [program,setProgram]=useState({title:"",description:"",media_id:"",starts_at:"",ends_at:""});
   const refresh=async()=>{const r=await fetch("/api/admin/live",{cache:"no-store"});const d=await r.json();if(r.ok)setLive(d.items||[]);else setMessage(d.error||"Unable to load broadcasts");};
-  useEffect(()=>{void refresh();},[]);
+  const refreshMedia=async()=>{const r=await fetch("/api/media",{cache:"no-store"});const d=await r.json();if(r.ok)setMediaChoices(d.items||[]);};
+  useEffect(()=>{void refresh();void refreshMedia();},[]);
   async function createLive(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const r=await fetch("/api/admin/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to create broadcast");setStream({streamKey:d.streamKey,rtmpUrl:d.rtmpUrl});setTitle("");setDescription("");await refresh();setMessage("Live channel created. Keep the stream key private.");}catch(err){setMessage(err instanceof Error?err.message:"Broadcast failed");}finally{setBusy(false);}}
+  async function createProgram(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const r=await fetch("/api/admin/programs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(program)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to schedule programme");setProgram({title:"",description:"",media_id:"",starts_at:"",ends_at:""});setMessage("Programme added to the published schedule.");}catch(err){setMessage(err instanceof Error?err.message:"Unable to schedule programme");}finally{setBusy(false);}}
   async function upload(e:FormEvent){e.preventDefault();if(!file||!mediaTitle.trim())return;setBusy(true);setMessage("Preparing secure upload…");try{const r=await fetch("/api/admin/uploads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:mediaTitle,fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size,media_type:mediaType})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to prepare upload");const put=await fetch(d.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});if(!put.ok)throw new Error("Upload to R2 failed. The draft is saved; retry after checking the storage configuration.");const publish=await fetch("/api/admin/uploads",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({media_id:d.item.id,action:"publish"})});const pd=await publish.json();if(!publish.ok)throw new Error(pd.error||"Upload complete, but publishing failed.");setMessage("Video uploaded and published successfully.");setFile(null);setMediaTitle("");}catch(err){setMessage(err instanceof Error?err.message:"Upload failed");}finally{setBusy(false);}}
   return <div className="studio-section">
     <div className="section-head"><div><div className="eyebrow">ADMIN CONTROL ROOM</div><h2>Broadcast Studio</h2></div><button className="secondary" onClick={()=>void refresh()}><RefreshCw size={15}/> Refresh</button></div>
@@ -29,6 +34,15 @@ export default function AdminStudio() {
       <button className="primary" disabled={busy} type="submit"><PlayCircle size={16}/> Create live broadcast</button>
     </form>
     {stream&&<div className="notice"><div><b>RTMP ingest URL</b><p>{stream.rtmpUrl}</p><b>Private stream key</b><p>{stream.streamKey}</p><button className="secondary" type="button" onClick={()=>void navigator.clipboard.writeText(stream.rtmpUrl+"\n"+stream.streamKey)}><Copy size={15}/> Copy ingest details</button></div></div>}
+    <form className="promotion-form" onSubmit={createProgram}>
+      <h3>Schedule a programme</h3>
+      <label>Programme title<input required value={program.title} onChange={e=>setProgram({...program,title:e.target.value})} placeholder="Zembora News"/></label>
+      <label>Description<textarea rows={2} value={program.description} onChange={e=>setProgram({...program,description:e.target.value})}/></label>
+      <label>Published video (optional)<select value={program.media_id} onChange={e=>setProgram({...program,media_id:e.target.value})}><option value="">No linked video</option>{mediaChoices.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+      <label>Start time<input required type="datetime-local" value={program.starts_at} onChange={e=>setProgram({...program,starts_at:e.target.value})}/></label>
+      <label>End time (optional)<input type="datetime-local" value={program.ends_at} onChange={e=>setProgram({...program,ends_at:e.target.value})}/></label>
+      <button className="primary" disabled={busy||!program.title.trim()||!program.starts_at} type="submit"><CalendarPlus size={16}/> Publish programme</button>
+    </form>
     <form className="promotion-form" onSubmit={upload}>
       <h3>Upload and publish a video</h3>
       <label>Video title<input required value={mediaTitle} onChange={e=>setMediaTitle(e.target.value)} placeholder="Programme title"/></label>
