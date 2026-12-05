@@ -5,14 +5,19 @@ import { SignInButton, SignUpButton, UserButton, useUser } from "@clerk/nextjs";
 
 export default function AuthPanel({ onAuth }: { onAuth: (user: { id: string } | null, role: string) => void }) {
   const { isLoaded, isSignedIn, user } = useUser();
-  const role = user?.publicMetadata?.role === "admin" ? "admin" : "viewer";
 
   useEffect(() => {
     if (!isLoaded) return;
-    onAuth(isSignedIn && user ? { id: user.id } : null, role);
-  }, [isLoaded, isSignedIn, user, role, onAuth]);
+    if (!isSignedIn || !user) { onAuth(null, "viewer"); return; }
+    let active = true;
+    fetch("/api/me", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (active) onAuth({ id: user.id }, data?.user?.role === "admin" ? "admin" : "viewer"); })
+      .catch(() => { if (active) onAuth({ id: user.id }, "viewer"); });
+    return () => { active = false; };
+  }, [isLoaded, isSignedIn, user, onAuth]);
 
   if (!isLoaded) return <div className="auth-panel"><span className="muted">Loading account…</span></div>;
-  if (isSignedIn) return <div className="auth-panel"><span className="muted">{role === "admin" ? "Administrator" : "Viewer"}</span><UserButton /></div>;
+  if (isSignedIn) return <div className="auth-panel"><span className="muted">Signed in</span><UserButton /></div>;
   return <div className="auth-panel"><SignInButton mode="modal"><button className="sign-in">Sign in</button></SignInButton><SignUpButton mode="modal"><button className="sign-in">Register</button></SignUpButton></div>;
 }
