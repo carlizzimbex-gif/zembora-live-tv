@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Radio, UploadCloud, PlayCircle, Copy, RefreshCw, Archive } from "lucide-react";
+import { Radio, UploadCloud, PlayCircle, Copy, RefreshCw } from "lucide-react";
+import PromotionInbox from "./PromotionInbox";
 
 type LiveItem = { id:string; title:string; status:string; playback_id:string|null; mux_live_stream_id:string };
 export default function AdminStudio() {
@@ -40,5 +41,6 @@ export default function AdminStudio() {
     <div className="studio-section"><div className="section-head"><div><div className="eyebrow">LIVE CHANNELS</div><h2>Broadcast history</h2></div></div>
       {live.length?live.map(item=><div className="media-row" key={item.id}><Radio/><div className="media-name"><b>{item.title}</b><small>{item.status.toUpperCase()} · {item.mux_live_stream_id}</small></div><span>{item.playback_id?"Playback ready":"Awaiting signal"}</span></div>):<div className="empty-library"><Radio/><div><b>No broadcasts created</b><p>Create a live channel above once Mux credentials are configured.</p></div></div>}
     </div>
+    <PromotionInbox />
   </div>;
 }
