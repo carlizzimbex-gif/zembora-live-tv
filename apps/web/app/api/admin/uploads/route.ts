@@ -4,13 +4,13 @@ import { requireDatabase } from "../../../../lib/db";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
-  const userId = await getAdminUserId();
-  if (!userId) return NextResponse.json({ error: "Administrator access required" }, { status: 403 });
   try {
     const body = (await request.json()) as HandleUploadBody;
     const result = await handleUpload({
       body, request,
       onBeforeGenerateToken: async (_pathname, clientPayload) => {
+        const userId = await getAdminUserId();
+        if (!userId) throw new Error("Administrator access required");
         let payload: { mediaId?: string } = {};
         try { payload = JSON.parse(clientPayload || "{}"); } catch { throw new Error("Invalid upload metadata"); }
         const mediaId = String(payload.mediaId || "");
@@ -22,9 +22,9 @@ export async function POST(request: Request) {
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
         const payload = JSON.parse(tokenPayload || "{}") as { mediaId?: string; userId?: string };
-        if (!payload.mediaId || payload.userId !== userId) throw new Error("Upload ownership could not be verified");
+        if (!payload.mediaId || !payload.userId) throw new Error("Upload ownership could not be verified");
         const sql = requireDatabase();
-        await sql`UPDATE media SET storage_key=${blob.pathname}, storage_url=${blob.url}, storage_provider='vercel_blob' WHERE id=${payload.mediaId} AND created_by=${userId} AND status='draft'`;
+        await sql`UPDATE media SET storage_key=${blob.pathname}, storage_url=${blob.url}, storage_provider='vercel_blob' WHERE id=${payload.mediaId} AND created_by=${payload.userId} AND status='draft'`;
       },
     });
     return NextResponse.json(result);
