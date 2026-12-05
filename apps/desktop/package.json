@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "main": "dist/main.js",
-  "scripts": { "build": "tsc -p tsconfig.json && electron-builder", "dev": "electron ." },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && electron-builder",
+    "dev": "electron ."
+  },
   "devDependencies": {
     "electron": "34.5.8",
     "electron-builder": "^25.1.8",
@@ -13,9 +16,23 @@
   "build": {
     "appId": "tv.zembora.desktop",
     "productName": "Zembora Live TV",
-    "directories": { "output": "release" },
-    "files": ["dist/**/*", "package.json"],
-    "win": { "target": ["nsis"] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "npmRebuild": false
   }
 }
