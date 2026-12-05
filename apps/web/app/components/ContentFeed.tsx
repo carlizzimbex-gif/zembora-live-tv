@@ -22,18 +22,19 @@ export default function ContentFeed({ signedIn, mode }: { signedIn: boolean; mod
   const [promotion, setPromotion] = useState({ name: "", email: "", phone: "", type: "Video clip", description: "", url: "" });
 
   const load = useCallback(async () => {
-    if (!signedIn) return;
     try {
       if (mode === "library") {
         const response = await fetch("/api/media", { cache: "no-store" });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Unable to load content");
         setMedia(data.items || []);
-        const likesResponse = await fetch("/api/likes", { cache: "no-store" });
-        if (likesResponse.ok) {
-          const likes = await likesResponse.json();
-          setLikeCounts(likes.counts || {});
-          setLiked(likes.liked || {});
+        if (signedIn) {
+          const likesResponse = await fetch("/api/likes", { cache: "no-store" });
+          if (likesResponse.ok) {
+            const likes = await likesResponse.json();
+            setLikeCounts(likes.counts || {});
+            setLiked(likes.liked || {});
+          }
         }
       } else if (mode === "live") {\n        const response = await fetch("/api/live", { cache: "no-store" });\n        const data = await response.json();\n        if (!response.ok) throw new Error(data.error || "Unable to load live channels");\n        setLiveStreams(data.items || []);\n      } else if (mode === "schedule") {
         const response = await fetch("/api/programs", { cache: "no-store" });
