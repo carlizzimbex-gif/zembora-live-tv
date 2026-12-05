@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
-// Keep the public channel available while production Clerk credentials are not
-// configured. Once both keys exist, Clerk middleware protects/authenticates
-// requests normally.
+// Preview authentication uses a dedicated Clerk Development instance.
+// Production stays public until a domain-owned Clerk Production instance is configured.
+// If either key is absent, keep public channel routes available without a fake session.
 const clerkConfigured = Boolean(
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
   process.env.CLERK_SECRET_KEY
