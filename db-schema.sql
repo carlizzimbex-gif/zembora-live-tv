@@ -13,3 +13,22 @@ CREATE INDEX IF NOT EXISTS media_publication_idx ON media(status,published_at DE
 CREATE INDEX IF NOT EXISTS programs_schedule_idx ON programs(status,starts_at);
 CREATE INDEX IF NOT EXISTS comments_media_idx ON comments(media_id,created_at);
 CREATE INDEX IF NOT EXISTS promotion_user_idx ON promotion_requests(user_id,created_at DESC);
+
+-- Operational extensions added for the Zembora administrator workspace.
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended'));
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'visible' CHECK (moderation_status IN ('visible','hidden'));
+ALTER TABLE media ADD COLUMN IF NOT EXISTS storage_url text;
+ALTER TABLE media ADD COLUMN IF NOT EXISTS storage_provider text;
+ALTER TABLE media ADD COLUMN IF NOT EXISTS file_size_bytes bigint;
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_user_id text NOT NULL,
+  action text NOT NULL,
+  target_type text NOT NULL,
+  target_id text,
+  details jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS audit_logs_created_at_idx ON audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS comments_created_at_idx ON comments(created_at DESC);
+CREATE INDEX IF NOT EXISTS app_users_created_at_idx ON app_users(created_at DESC);
