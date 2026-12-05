@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { upload as uploadBlob } from "@vercel/blob/client";
 import { Radio, UploadCloud, PlayCircle, Copy, RefreshCw, CalendarPlus } from "lucide-react";
 import PromotionInbox from "./PromotionInbox";
+import AdminOperations from "./AdminOperations";
 
 type LiveItem = { id:string; title:string; status:string; playback_id:string|null; mux_live_stream_id:string };
 type MediaChoice = { id:string; title:string };
@@ -62,5 +63,6 @@ export default function AdminStudio() {
       {live.length?live.map(item=><div className="media-row" key={item.id}><Radio/><div className="media-name"><b>{item.title}</b><small>{item.status.toUpperCase()} · {item.mux_live_stream_id}</small></div><span>{item.playback_id?"Playback ready":"Awaiting signal"}</span></div>):<div className="empty-library"><Radio/><div><b>No broadcasts created</b><p>Create a live channel above once Mux credentials are configured.</p></div></div>}
     </div>
     <PromotionInbox />
+    <AdminOperations />
   </div>;
 }
