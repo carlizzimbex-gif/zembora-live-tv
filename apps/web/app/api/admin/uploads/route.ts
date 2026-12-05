@@ -28,7 +28,8 @@ export async function POST(request: Request) {
     const contentType = String(body.contentType || "application/octet-stream");
     const size = Number(body.size || 0);
     const mediaType = String(body.media_type || "other");
-    if (!title || !fileName || !Number.isSafeInteger(size) || size < 1 || size > 10 * 1024 * 1024 * 1024) return NextResponse.json({ error: "Provide a title and a file up to 10 GB." }, { status: 400 });
+    if (!title || !fileName || !Number.isSafeInteger(size) || size < 1 || size > 5 * 1024 * 1024 * 1024) return NextResponse.json({ error: "Provide a title and a file up to 5 GB per upload." }, { status: 400 });
+    if (!(contentType.startsWith("video/") || contentType.startsWith("audio/"))) return NextResponse.json({ error: "Only video and audio files are supported." }, { status: 400 });
     if (!["movie", "episode", "music", "clip", "recording", "other"].includes(mediaType)) return NextResponse.json({ error: "Invalid media type" }, { status: 400 });
     const { bucket, client } = storage();
     const key = `library/${new Date().toISOString().slice(0,10)}/${randomUUID()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120)}`;
