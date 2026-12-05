@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const response = await fetch("https://api.mux.com/video/v1/live-streams", {
       method: "POST",
       headers: { Authorization: muxAuth(), "Content-Type": "application/json" },
-      body: JSON.stringify({ playback_policy: ["public"], new_asset_settings: { playback_policy: ["public"] }, reconnect_window: 60, latency_mode: "低", passthrough: "zembora-live", test: false })
+      body: JSON.stringify({ playback_policy: ["public"], new_asset_settings: { playback_policy: ["public"] }, reconnect_window: 60, latency_mode: "low", passthrough: "zembora-live", test: false })
     });
     const result = await response.json();
     if (!response.ok) return NextResponse.json({ error: result?.error?.messages?.join("; ") || "Mux could not create the live stream" }, { status: 502 });
