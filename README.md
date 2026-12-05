@@ -1,45 +1,47 @@
 # Zembora Live TV
 
-A broadcast-style, admin-controlled streaming platform for web, Windows, Android and iOS.
+A broadcast-style streaming platform with an administrator-controlled channel, viewer accounts, a local media archive and a cloud streaming layer.
 
 ## Product rules
-- Only the owner/admin can create live broadcasts, upload/publish videos, and schedule programs.
+- Only the administrator can create live broadcasts, upload/publish media and manage the programme schedule.
 - Registered viewers can watch, like and comment.
-- Viewers cannot upload media, broadcast, DM, or chat with each other.
-- Promotion requests go to the administration; acceptance and commercial terms are admin-controlled.
+- Viewers cannot upload videos, broadcast, send private messages or chat with each other.
+- Promotion requests are sent to the administration for review.
 
-## Monorepo
-- `apps/web`: Next.js viewer experience and media-library dashboard.
-- `apps/desktop`: Electron Windows desktop app and local media library manager.
-- `apps/mobile`: Expo app for Android and iOS.
-- `supabase`: database schema and security policies.
-- `docs`: architecture and operations.
+## Architecture
+- Web: Next.js 15 on Vercel.
+- Database: dedicated Neon PostgreSQL project (zembora).
+- Authentication: Clerk. Production keys and Google OAuth still need configuration.
+- Live and video processing: Mux integration is implemented in code but provider credentials and end-to-end tests are still required.
+- Media archive: Cloudflare R2 integration is implemented in code but bucket credentials, public playback domain and browser CORS still need configuration.
+- Windows: Electron desktop shell for local drive discovery, library-folder selection, folder creation and safe media indexing.
+- Mobile: Expo application scaffold for Android and iOS; production authentication and streaming playback remain to be completed.
 
-## Local-first media archive
-The desktop app detects mounted Windows volumes, reports total/free capacity, lets the administrator choose a library root, creates a standard Zembora folder tree, and scans common video formats. The scanner does not modify or delete originals. The planned 1 TB external disk is detected when connected; its drive letter is not hard-coded.
+## Local media archive
+The Windows app detects mounted volumes at runtime, reports total/free capacity, lets the administrator choose a library root, creates a Zembora folder tree and scans common video formats. Scanning does not modify or delete originals. A removable 1 TB disk is detected when connected; its drive letter is not hard-coded.
 
-The workstation snapshot supplied on 4 December 2026 showed C: 188 GB total / 15.3 GB free and D: 49.6 GB total / 41 GB free. Re-check capacity at runtime; do not rely on these historical values. Prefer the external 1 TB disk for bulk media once connected, and avoid filling C:.
+The workstation snapshot from 4 December 2026 showed C: 188 GB total / 15.3 GB free and D: 49.6 GB total / 41 GB free. These are historical values only. Re-check capacity at runtime, avoid filling C:, and prefer the external disk for bulk media once connected.
 
-Local disks are the original archive. To make a video available to viewers anywhere, the admin explicitly publishes it to a streaming provider/CDN (Mux adapter planned). The browser/mobile apps must use authenticated APIs and provider playback URLs, never arbitrary paths on the administrator's PC.
-
-## Supabase setup
-1. Create a dedicated Supabase project for Zembora Live TV.
-2. Run `supabase/schema.sql` in the SQL editor.
-3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the web deployment environment. The anon key is public by design; never expose the service-role key in the browser.
-4. Create the owner account using the sign-in panel. Then run the trusted admin promotion SQL in `supabase/schema.sql`, replacing `YOUR_ADMIN_EMAIL` with the owner email.
-5. Viewer signups are always assigned the viewer role. Only a trusted database administrator can promote an account.
+Local disks are the original archive. To make a video available to viewers remotely, the administrator must explicitly publish it to the cloud media service. Browser and mobile apps must never access arbitrary local paths on the administrator's PC.
 
 ## Development
-Requires Node.js 20+ and npm. Run `npm install`, then `npm run dev:web`. Desktop packaging is built separately with `npm run build:desktop`. Mobile uses Expo.
+Requires Node.js 20+ and npm.
 
-## Security and release readiness
-Never commit secrets. Configure Supabase and video-provider credentials through environment variables. Admin privileges must be enforced server-side and with database RLS, never trusted from client-supplied role fields. The media-library UI is an implementation step, not a completed production authentication boundary. Before public release, protect every studio operation with verified admin authentication and server-side authorization, then test the desktop preload/IPC boundary.
+Run npm install, then npm run dev:web.
 
-## Deployment
-The Vercel project is linked to this GitHub repository. Production alias: https://zembora-live-tv-levy-0ed7.vercel.app. The first deployment is being built; later pushes to `main` deploy automatically.
+Desktop TypeScript check: npx tsc --noEmit -p apps/desktop/tsconfig.json
 
-## Current implementation status
-- Implemented: initial web channel shell, Windows Electron shell, local volume discovery, folder selection, safe media scanning, folder-tree creation, initial Supabase schema.
-- Implemented in code: viewer auth UI, published-content feed, comments/likes UI, promotion request form, mobile viewer auth and schedule shell. These require a dedicated configured Supabase project before they can work online.
-- Still required: dedicated Supabase project and credentials, admin catalog/schedule CRUD, safe copy/move and backup jobs, Mux upload/live integration, real playback, mobile content playback and end-to-end testing, Windows installer build.
-- No live stream or public video publishing is active until provider credentials and backend integration are configured.
+Build the Windows installer on a Windows runner with npm run build:desktop.
+
+The GitHub Actions workflow .github/workflows/build-windows.yml builds the NSIS installer and uploads it as a workflow artifact. The artifact is temporary (14 days); it is not yet a signed public release.
+
+## Production configuration still required
+Set secrets directly in Vercel Project Settings → Environment Variables. Never commit them or paste them into chat.
+
+- Clerk: CLERK_SECRET_KEY and production NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY; configure the production instance and Google OAuth.
+- Mux: MUX_TOKEN_ID, MUX_TOKEN_SECRET, MUX_WEBHOOK_SECRET.
+- Cloudflare R2: CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_PUBLIC_BASE_URL; configure bucket CORS for browser PUT uploads.
+- Neon: DATABASE_URL is already configured for all Vercel environments.
+
+## Release readiness
+The web deployment is live, and the Neon schema is installed. The platform is not yet production-complete: external credentials, Google login, R2 CORS, Mux webhook/live validation, Windows installer test, mobile builds and end-to-end playback still need to be completed. Administrator authorization is enforced server-side; do not bypass it or treat client role fields as trusted.
