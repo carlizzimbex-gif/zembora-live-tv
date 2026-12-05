@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Radio, Play, CalendarDays, Film, ShieldCheck, Search, Bell, MonitorPlay, HardDrive, FolderOpen, RefreshCw, Database, AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
 import AuthPanel from "./components/AuthPanel";
 import ContentFeed from "./components/ContentFeed";
+import AdminStudio from "./components/AdminStudio";
 
 type Volume = { root: string; label: string; driveType: string; totalBytes: number; freeBytes: number; isOnline: boolean };
 type MediaFile = { name: string; path: string; size: number; modifiedAt: string };
@@ -67,15 +68,15 @@ export default function Home() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><Radio size={23}/></span><span>ZEMBORA <b>LIVE TV</b></span></div>
       <div className="side-label">CHANNEL</div>
-      {["Home", "Live Now", "Programs", "Movies & Shows", "My Account", ...(signedIn && viewerRole === "admin" ? ["Media Library"] : [])].map((item) =>
+      {["Home", "Live Now", "Programs", "Movies & Shows", "My Account", ...(signedIn && viewerRole === "admin" ? ["Broadcast Studio", "Media Library"] : [])].map((item) =>
         <button key={item} className={tab === item ? "nav active" : "nav"} onClick={() => setTab(item)}>
-          {item === "Home" ? <MonitorPlay/> : item === "Live Now" ? <Radio/> : item === "Programs" ? <CalendarDays/> : item === "Movies & Shows" || item === "Media Library" ? <Film/> : <ShieldCheck/>}{item}
+          {item === "Home" ? <MonitorPlay/> : item === "Live Now" ? <Radio/> : item === "Programs" ? <CalendarDays/> : item === "Movies & Shows" || item === "Media Library" ? <Film/> : item === "Broadcast Studio" ? <Radio/> : <ShieldCheck/>}{item}
         </button>)}
       <div className="sidebar-bottom"><div className="live-dot"/> Broadcast channel online</div>
     </aside>
     <section className="content">
       <header className="topbar"><div className="mobile-brand">ZEMBORA LIVE TV</div><div className="search"><Search size={17}/><input aria-label="Pesquisar" placeholder="Search programs, films..." value={query} onChange={e => setQuery(e.target.value)}/></div><button className="icon-btn" aria-label="Notifications"><Bell/></button><AuthPanel onAuth={handleAuth} /></header>
-      {tab === "Promote" ? <section className="studio"><div className="eyebrow">CREATOR & BUSINESS PROMOTION</div><h1>Promote your <em>work.</em></h1><ContentFeed signedIn={signedIn} mode="promotion" /></section> : tab === "Media Library" && signedIn && viewerRole === "admin" ? <section className="studio">
+      {tab === "Broadcast Studio" && signedIn && viewerRole === "admin" ? <section className="studio"><div className="eyebrow">ADMINISTRATOR · LIVE CONTROL</div><h1>Broadcast <em>Studio</em></h1><AdminStudio /></section> : tab === "Promote" ? <section className="studio"><div className="eyebrow">CREATOR & BUSINESS PROMOTION</div><h1>Promote your <em>work.</em></h1><ContentFeed signedIn={signedIn} mode="promotion" /></section> : tab === "Media Library" && signedIn && viewerRole === "admin" ? <section className="studio">
         <div className="eyebrow">ADMINISTRATOR · LOCAL WINDOWS APP</div><h1>Media <em>Library</em></h1><p className="studio-intro">Organiza os teus filmes, séries, programas e gravações nos discos do computador. Os ficheiros originais permanecem no teu disco.</p>
         {!isDesktop && <div className="notice"><AlertTriangle size={18}/> Liga esta página através da aplicação Windows Zembora para aceder aos discos locais.</div>}
         <div className="studio-toolbar"><button className="primary" disabled={!isDesktop || busy} onClick={chooseFolder}><FolderOpen size={16}/> Escolher pasta da biblioteca</button><button className="secondary" disabled={!isDesktop || busy || !folder} onClick={createFolders}><Database size={16}/> Criar pastas Zembora</button><button className="secondary" disabled={!isDesktop || busy} onClick={refreshVolumes}><RefreshCw size={16}/> Atualizar discos</button><button className="secondary" disabled={!isDesktop || busy || !folder} onClick={scanFolder}><Search size={16}/> Analisar vídeos</button></div>
@@ -101,6 +102,6 @@ export default function Home() {
       </>}
       <footer><span>© {new Date().getFullYear()} Zembora Live TV</span><span>Broadcast responsibly · All rights reserved</span></footer>
     </section>
-    <aside className="admin-rail"><div className="admin-card"><div className="admin-icon"><ShieldCheck/></div><b>Broadcast Studio</b><p>Administrator access only. Sign in with your approved admin account to manage the channel.</p><button className="studio-btn" onClick={() => { if (signedIn && viewerRole === "admin") setTab("Media Library"); }}>Administrator access required <span>→</span></button></div><div className="promo-card"><b>Promote your work</b><p>Want to feature your music, video or business?</p><button className="text-link" onClick={() => setTab("Promote")}>Contact our team →</button></div><div className="rail-note"><Clock3 size={14}/> Watch. Enjoy. Share your thoughts.</div></aside>
+    <aside className="admin-rail"><div className="admin-card"><div className="admin-icon"><ShieldCheck/></div><b>Broadcast Studio</b><p>Administrator access only. Sign in with your approved admin account to manage the channel.</p><button className="studio-btn" onClick={() => { if (signedIn && viewerRole === "admin") setTab("Broadcast Studio"); }}>Administrator access required <span>→</span></button></div><div className="promo-card"><b>Promote your work</b><p>Want to feature your music, video or business?</p><button className="text-link" onClick={() => setTab("Promote")}>Contact our team →</button></div><div className="rail-note"><Clock3 size={14}/> Watch. Enjoy. Share your thoughts.</div></aside>
   </main>;
 }
