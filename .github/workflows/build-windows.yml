@@ -24,6 +24,15 @@ jobs:
           node-version: 22
       - name: Install workspace dependencies
         run: npm install
+      # Re-run the optional native binary installer; npm can skip this package's
+      # postinstall on Windows runners, leaving electron-builder without app-builder.exe.
+      - name: Restore electron-builder native binary
+        run: npm rebuild app-builder-bin --foreground-scripts
+      - name: Verify electron-builder native binary
+        shell: pwsh
+        run: |
+          $binary = Join-Path $env:GITHUB_WORKSPACE "node_modules/app-builder-bin/win/x64/app-builder.exe"
+          if (-not (Test-Path $binary)) { throw "electron-builder native binary was not installed: $binary" }
       - name: Build Windows installer
         run: npm run build:desktop
       - name: Upload installer artifact
